@@ -463,7 +463,9 @@
     "buy_amount_hint": "أدخل المبلغ بالـ USDT",
     "buy_pwd_hint": "أدخل كلمة المرور للتأكيد",
     "buy_confirm_btn": "تأكيد الشراء",
-    "buy_success": "✅ تم تنفيذ الشراء بنجاح"
+    "buy_success": "✅ تم تنفيذ الشراء بنجاح",
+    "sell_amount_label": "المبلغ (بالدولار USDT)",
+    "sell_amount_hint": "أدخل المبلغ المراد بيعه"
   },
   "perf": {
     "today": "اليوم",

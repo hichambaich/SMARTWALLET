@@ -463,7 +463,9 @@
     "buy_amount_hint": "Enter amount in USDT",
     "buy_pwd_hint": "Enter password to confirm",
     "buy_confirm_btn": "Confirm Buy",
-    "buy_success": "✅ Buy executed successfully"
+    "buy_success": "✅ Buy executed successfully",
+    "sell_amount_label": "Amount (USDT)",
+    "sell_amount_hint": "Enter amount to sell"
   },
   "perf": {
     "today": "Today",
