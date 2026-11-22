@@ -198,6 +198,7 @@ String translateLifecycle(String action) {
 
 Future<void> showManualSellDialog(BuildContext context, String symbol) async {
   final TextEditingController pwdCtrl = TextEditingController();
+  final TextEditingController amountCtrl = TextEditingController();
   bool isLoading = false;
 
   showDialog(
@@ -221,6 +222,27 @@ Future<void> showManualSellDialog(BuildContext context, String symbol) async {
                 style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 16),
+              if (symbol != "ALL")
+                Column(
+                  children: [
+                    TextField(
+                      controller: amountCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText: AppTranslations.t('trade.sell_amount_label'),
+                        hintText: AppTranslations.t('trade.sell_amount_hint'),
+                        labelStyle: const TextStyle(color: Colors.white70),
+                        hintStyle: const TextStyle(color: Colors.white38),
+                        filled: true,
+                        fillColor: const Color(0xFF1E293B),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
               TextField(
                 controller: pwdCtrl,
                 obscureText: true,
@@ -248,7 +270,7 @@ Future<void> showManualSellDialog(BuildContext context, String symbol) async {
 
                 try {
                   final prefs = await SharedPreferences.getInstance();
-                  final token = prefs.getString('token') ?? '';
+                  final token = prefs.getString('auth_token') ?? '';
                   
                   final res = await http.post(
                     Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/manual_sell'),
@@ -256,7 +278,7 @@ Future<void> showManualSellDialog(BuildContext context, String symbol) async {
                       'Content-Type': 'application/json',
                       'Authorization': 'Bearer $token',
                     },
-                    body: jsonEncode({'symbol': symbol, 'password': pwdCtrl.text}),
+                    body: jsonEncode({'symbol': symbol, 'password': pwdCtrl.text, 'amount_usdt': double.tryParse(amountCtrl.text) ?? 0.0}),
                   );
 
                   if (res.statusCode == 200) {
@@ -356,7 +378,7 @@ Future<void> showManualBuyDialog(BuildContext context, String symbol) async {
 
                 try {
                   final prefs = await SharedPreferences.getInstance();
-                  final token = prefs.getString('token') ?? '';
+                  final token = prefs.getString('auth_token') ?? '';
                   
                   final res = await http.post(
                     Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/manual_buy'),
