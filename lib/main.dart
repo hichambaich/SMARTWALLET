@@ -198,6 +198,7 @@ String translateLifecycle(String action) {
 
 Future<void> showManualSellDialog(BuildContext context, String symbol) async {
   final TextEditingController pwdCtrl = TextEditingController();
+  bool obscureSellPwd = true;
   final TextEditingController amountCtrl = TextEditingController();
   bool isLoading = false;
 
@@ -245,7 +246,7 @@ Future<void> showManualSellDialog(BuildContext context, String symbol) async {
                 ),
               TextField(
                 controller: pwdCtrl,
-                obscureText: true,
+                obscureText: obscureSellPwd,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: AppTranslations.t('trade.sell_pwd_hint'),
@@ -253,6 +254,10 @@ Future<void> showManualSellDialog(BuildContext context, String symbol) async {
                   filled: true,
                   fillColor: const Color(0xFF1E293B),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  suffixIcon: IconButton(
+                    icon: Icon(obscureSellPwd ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
+                    onPressed: () => setDialogState(() => obscureSellPwd = !obscureSellPwd),
+                  ),
                 ),
               ),
             ],
@@ -321,6 +326,7 @@ Future<void> showManualSellDialog(BuildContext context, String symbol) async {
 Future<void> showManualBuyDialog(BuildContext context, String symbol) async {
   final amountCtrl = TextEditingController();
   final pwdCtrl = TextEditingController();
+  bool obscureBuyPwd = true;
   bool isLoading = false;
 
   showDialog(
@@ -352,7 +358,7 @@ Future<void> showManualBuyDialog(BuildContext context, String symbol) async {
               const SizedBox(height: 12),
               TextField(
                 controller: pwdCtrl,
-                obscureText: true,
+                obscureText: obscureBuyPwd,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: AppTranslations.t('trade.buy_pwd_hint'),
@@ -360,6 +366,10 @@ Future<void> showManualBuyDialog(BuildContext context, String symbol) async {
                   filled: true,
                   fillColor: const Color(0xFF1E293B),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  suffixIcon: IconButton(
+                    icon: Icon(obscureBuyPwd ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
+                    onPressed: () => setDialogState(() => obscureBuyPwd = !obscureBuyPwd),
+                  ),
                 ),
               ),
             ],
