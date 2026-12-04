@@ -2061,13 +2061,6 @@ class _ExpandablePositionCardState extends State<ExpandablePositionCard> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                IconButton(
-                  onPressed: () => showManualSellDialog(context, sym),
-                  icon: const Icon(Icons.shopping_cart_outlined, color: Colors.red, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  splashRadius: 18,
-                ),
                   InkWell(
                     onTap: () => _show24hDetails(sym),
                     child: Row(
