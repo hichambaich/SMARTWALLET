@@ -2050,21 +2050,19 @@ class _ExpandablePositionCardState extends State<ExpandablePositionCard> {
                   constraints: const BoxConstraints(),
                   splashRadius: 18,
                 ),
-                InkWell(
-                  onTap: () async {
-                    final url = 'https://www.binance.com/en/trade/${sym.split('/')[0]}_USDT?type=spot';
-                    final ok = await openUrl(url);
-                    if (!ok) if (kDebugMode) debugPrint('❌ Binance launch failed: $url');
-                  },
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.link, color: widget.accent, size: 14),
-                      const SizedBox(width: 4),
-                      Text(AppTranslations.t('trade.open_binance'), style: TextStyle(fontSize: 13, color: widget.accent)),
-                    ],
+                  InkWell(
+                    onTap: () => _show24hDetails(sym),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.bar_chart, size: 12, color: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2))),
+                        const SizedBox(width: 4),
+                        Text(AppTranslations.t('pos.details_24h'), style: TextStyle(fontSize: 10, color: widget.accent, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 4),
+                        Icon(Icons.arrow_forward_ios, size: 8, color: widget.accent),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(width: 6),
                 InkWell(
                   onTap: () => setState(() => _isExpanded = !_isExpanded),
@@ -2216,19 +2214,21 @@ class _ExpandablePositionCardState extends State<ExpandablePositionCard> {
                     );
                   }),
                   const SizedBox(height: 6),
-                  InkWell(
-                    onTap: () => _show24hDetails(sym),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.bar_chart, size: 12, color: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2))),
-                        const SizedBox(width: 4),
-                        Text(AppTranslations.t('pos.details_24h'), style: TextStyle(fontSize: 10, color: widget.accent, fontWeight: FontWeight.bold)),
-                        const SizedBox(width: 4),
-                        Icon(Icons.arrow_forward_ios, size: 8, color: widget.accent),
-                      ],
-                    ),
+                InkWell(
+                  onTap: () async {
+                    final url = 'https://www.binance.com/en/trade/${sym.split('/')[0]}_USDT?type=spot';
+                    final ok = await openUrl(url);
+                    if (!ok) if (kDebugMode) debugPrint('❌ Binance launch failed: $url');
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.link, color: widget.accent, size: 14),
+                      const SizedBox(width: 4),
+                      Text(AppTranslations.t('trade.open_binance'), style: TextStyle(fontSize: 13, color: widget.accent)),
+                    ],
                   ),
+                ),
                 ],
               ),
             ),
