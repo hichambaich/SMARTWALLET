@@ -2022,27 +2022,45 @@ class _ExpandablePositionCardState extends State<ExpandablePositionCard> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 13,
-                  backgroundColor: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF080d14) : const Color(0xFFf8fafc)),
-                  child: ClipOval(
-                    child: Image.network(
-                      'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${sym.split('/')[0].toLowerCase()}.png',
-                      width: 26,
-                      height: 26,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Center(
-                        child: Text(
-                          sym.isNotEmpty ? (sym.split('/')[0].length > 3 ? sym.split('/')[0].substring(0, 3) : sym.split('/')[0]) : '?',
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF38bdf8), fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 13,
+                        backgroundColor: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF080d14) : const Color(0xFFf8fafc)),
+                        child: ClipOval(
+                          child: Image.network(
+                            'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${sym.split('/')[0].toLowerCase()}.png',
+                            width: 26,
+                            height: 26,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Center(
+                              child: Text(
+                                sym.isNotEmpty ? (sym.split('/')[0].length > 3 ? sym.split('/')[0].substring(0, 3) : sym.split('/')[0]) : '?',
+                                style: const TextStyle(fontSize: 10, color: Color(0xFF38bdf8), fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(sym, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)))),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 9),
-                Text(sym, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)))),
-                const Spacer(),
+                IconButton(
+                  onPressed: () => showManualSellDialog(context, sym),
+                  icon: const Icon(Icons.shopping_cart_outlined, color: Colors.red, size: 20),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  splashRadius: 18,
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
                 IconButton(
                   onPressed: () => showManualSellDialog(context, sym),
                   icon: const Icon(Icons.shopping_cart_outlined, color: Colors.red, size: 20),
@@ -2055,11 +2073,11 @@ class _ExpandablePositionCardState extends State<ExpandablePositionCard> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.bar_chart, size: 12, color: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2))),
+                        Icon(Icons.bar_chart, size: 14, color: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2))),
                         const SizedBox(width: 4),
-                        Text(AppTranslations.t('pos.details_24h'), style: TextStyle(fontSize: 10, color: widget.accent, fontWeight: FontWeight.bold)),
+                        Text(AppTranslations.t('pos.details_24h'), style: TextStyle(fontSize: 13, color: widget.accent, fontWeight: FontWeight.bold)),
                         const SizedBox(width: 4),
-                        Icon(Icons.arrow_forward_ios, size: 8, color: widget.accent),
+                        Icon(Icons.arrow_forward_ios, size: 10, color: widget.accent),
                       ],
                     ),
                   ),
@@ -2073,6 +2091,9 @@ class _ExpandablePositionCardState extends State<ExpandablePositionCard> {
                       _isExpanded ? Icons.unfold_less : Icons.unfold_more,
                       size: 14, color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)),
                     ),
+                  ),
+                ),
+                    ],
                   ),
                 ),
               ],
