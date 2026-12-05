@@ -116,7 +116,7 @@ jobs:
           "
 
       - name: Download Custom Icon from Catbox
-        run: wget -O web/icons/Icon-512.png "https://files.catbox.moe/4f85we.jpg"
+        run: wget -O web/icons/Icon-512.png "https://files.catbox.moe/fa8hwy.jpg"
 
       - name: Setup Launcher Icons
         run: |
