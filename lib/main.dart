@@ -42,8 +42,10 @@ Future<void> _initLocalNotifications() async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    // تهيئة Firebase للأندرويد فقط لتجنب الشاشة البيضاء في الويب
-    if (!kIsWeb) {
+    // تهيئة Firebase: Android (native) + Web (JS)
+    if (kIsWeb) {
+      await FirebaseService.initializeWeb();
+    } else {
       FirebaseService.initialize(); // Non-blocking background task
     }
     
@@ -466,7 +468,14 @@ class MyApp extends StatelessWidget {
               builder: (context, child) {
                 return Directionality(
                   textDirection: currentLang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-                  child: child!,
+                  child: SafeArea(
+                    top: false,
+                    bottom: true,
+                    left: true,
+                    right: true,
+                    minimum: const EdgeInsets.only(bottom: 8),
+                    child: child!,
+                  ),
                 );
               },
               theme: ThemeData.light().copyWith(
