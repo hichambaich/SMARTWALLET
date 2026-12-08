@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -63,4 +64,89 @@ class FirebaseService {
       }
     });
   }
+
+  // ==========================================
+  // WEB: Firebase + FCM
+  // ==========================================
+  static Future<void> initializeWeb() async {
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: const FirebaseOptions(
+            apiKey: "AIzaSyARq899r_0IXHNzMbK2pZzA2eEsXiqb4xw",
+            authDomain: "smartwallet-app1.firebaseapp.com",
+            projectId: "smartwallet-app1",
+            storageBucket: "smartwallet-app1.firebasestorage.app",
+            messagingSenderId: "800283166224",
+            appId: "1:800283166224:web:4c72ab786f5c1b12e06c95",
+            measurementId: "G-4S5JMB2GFQ",
+          ),
+        );
+        debugPrint('[WEB_FB] Firebase initialized for web');
+      }
+
+      final messaging = FirebaseMessaging.instance;
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      debugPrint('[WEB_FCM] Permission: ${settings.authorizationStatus}');
+
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        debugPrint('[WEB_FCM] Notifications denied by user');
+        return;
+      }
+
+      final token = await messaging.getToken(
+        vapidKey: 'BINxypt7J-a4etaWrzlGlj3wznOW0qhZxdOzuz7nRIM7bYkn2PpfM4VA6HZHFAsIZ8qkDdBulWgKCr37ZRJ9ZR4',
+      );
+
+      if (token != null && token.isNotEmpty) {
+        debugPrint('[WEB_FCM] Token: ${token.substring(0, 20)}...');
+        await _sendWebTokenToServer(token);
+      } else {
+        debugPrint('[WEB_FCM] No token obtained');
+      }
+
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        debugPrint('[WEB_FCM] Foreground: ${message.notification?.title}');
+      });
+    } catch (e, st) {
+      debugPrint('[WEB_FCM] Init failed: $e\n$st');
+    }
+  }
+
+  static Future<void> _sendWebTokenToServer(String token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final authToken = prefs.getString('auth_token') ?? '';
+      if (authToken.isEmpty) {
+        debugPrint('[WEB_FCM] No auth token — skipping');
+        return;
+      }
+
+      // Extract user_id from JWT
+      final parts = authToken.split('.');
+      final payload = utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
+      final userId = (jsonDecode(payload)['user_id'] as num?)?.toInt();
+      if (userId == null) {
+        debugPrint('[WEB_FCM] No userId in JWT');
+        return;
+      }
+
+      final res = await http.post(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/update_fcm_token'),
+        headers: {
+          'Authorization': 'Bearer $authToken',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'user_id': userId, 'fcm_token': token}),
+      );
+      debugPrint('[WEB_FCM] Register: ${res.statusCode}');
+    } catch (e) {
+      debugPrint('[WEB_FCM] Register failed: $e');
+    }
+  }
 }
+

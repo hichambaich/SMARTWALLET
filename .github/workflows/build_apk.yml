@@ -115,8 +115,20 @@ jobs:
           with open(path, 'w') as f: f.write(c)
           "
 
-      - name: Download Custom Icon from Catbox
-        run: wget -O web/icons/Icon-512.png "https://files.catbox.moe/fa8hwy.jpg"
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+
+      - name: Download & Generate All Web Icons
+        run: |
+          wget -O /tmp/logo_src.jpg "https://files.catbox.moe/fa8hwy.jpg"
+          convert /tmp/logo_src.jpg -resize 32x32       web/favicon.png
+          convert /tmp/logo_src.jpg -resize 180x180     web/icons/Icon-192.png
+          convert /tmp/logo_src.jpg -resize 192x192     web/icons/Icon-192.png
+          convert /tmp/logo_src.jpg -resize 512x512     web/icons/Icon-512.png
+          convert /tmp/logo_src.jpg -resize 192x192     web/icons/Icon-maskable-192.png
+          convert /tmp/logo_src.jpg -resize 512x512     web/icons/Icon-maskable-512.png
+          echo "=== Generated Icons ==="
+          ls -la web/favicon.png web/icons/Icon-*.png
 
       - name: Setup Launcher Icons
         run: |
