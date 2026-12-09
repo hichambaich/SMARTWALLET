@@ -465,7 +465,8 @@
     "buy_confirm_btn": "تأكيد الشراء",
     "buy_success": "✅ تم تنفيذ الشراء بنجاح",
     "sell_amount_label": "المبلغ (بالدولار USDT)",
-    "sell_amount_hint": "أدخل المبلغ المراد بيعه"
+    "sell_amount_hint": "أدخل المبلغ المراد بيعه",
+    "buy_btn": "شراء"
   },
   "perf": {
     "today": "اليوم",

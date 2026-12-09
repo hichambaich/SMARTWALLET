@@ -9489,20 +9489,50 @@ class _PermanentAssetsScreenState extends State<PermanentAssetsScreen> {
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      IconButton(
-                                        icon: Icon(Icons.bar_chart, color: accent, size: 20),
-                                        onPressed: () => _show24hDetails(sym),
-                                        tooltip: '24h Details',
+                                      InkWell(
+                                        onTap: () => _show24hDetails(sym),
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.bar_chart, color: accent, size: 18),
+                                              const SizedBox(width: 3),
+                                              Text('24h', style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.bold)),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                      IconButton(
-                                        icon: const Icon(Icons.shopping_cart_outlined, color: Color(0xFF10b981), size: 20),
-                                        onPressed: _isBusy ? null : () => showManualBuyDialog(context, sym),
-                                        tooltip: 'Buy',
+                                      InkWell(
+                                        onTap: _isBusy ? null : () => showManualBuyDialog(context, sym),
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.shopping_cart_outlined, color: Color(0xFF10b981), size: 18),
+                                              const SizedBox(width: 3),
+                                              Text(AppTranslations.t('trade.buy_btn'), style: const TextStyle(color: Color(0xFF10b981), fontSize: 12, fontWeight: FontWeight.bold)),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                      IconButton(
-                                        icon: const Icon(Icons.delete_outline, color: Color(0xFFef4444), size: 20),
-                                        onPressed: _isBusy ? null : () => _remove(sym),
-                                        tooltip: 'Remove',
+                                      InkWell(
+                                        onTap: _isBusy ? null : () => _remove(sym),
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.delete_outline, color: Color(0xFFef4444), size: 18),
+                                              const SizedBox(width: 3),
+                                              Text(AppTranslations.t('trade.delete_btn'), style: const TextStyle(color: Color(0xFFef4444), fontSize: 12, fontWeight: FontWeight.bold)),
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),

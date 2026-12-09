@@ -465,7 +465,8 @@
     "buy_confirm_btn": "Confirm Buy",
     "buy_success": "✅ Buy executed successfully",
     "sell_amount_label": "Amount (USDT)",
-    "sell_amount_hint": "Enter amount to sell"
+    "sell_amount_hint": "Enter amount to sell",
+    "buy_btn": "BUY"
   },
   "perf": {
     "today": "Today",
