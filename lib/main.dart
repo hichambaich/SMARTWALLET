@@ -9588,6 +9588,89 @@ class AdminPermanentAssetsScreen extends StatefulWidget {
 }
 
 class _AdminPermanentAssetsScreenState extends State<AdminPermanentAssetsScreen> {
+
+  // ========== 24h Details (added for admin favorites card) ==========
+  Future<void> _show24hDetails(String symbol) async {
+    final base = symbol.split('/')[0].replaceAll('USDT', '');
+    showDialog(context: context, barrierDismissible: false, builder: (ctx) => const Center(child: CircularProgressIndicator()));
+    try {
+      final res = await http.get(Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/binance/24h?symbol=$base'));
+      if (!mounted) return;
+      Navigator.pop(context);
+      if (res.statusCode == 200) {
+        final d = jsonDecode(res.body);
+        final last = double.tryParse(d['lastPrice']?.toString() ?? '0') ?? 0.0;
+        final pct = double.tryParse(d['priceChangePercent']?.toString() ?? '0') ?? 0.0;
+        final high = double.tryParse(d['highPrice']?.toString() ?? '0') ?? 0.0;
+        final low = double.tryParse(d['lowPrice']?.toString() ?? '0') ?? 0.0;
+        final vol = double.tryParse(d['quoteVolume']?.toString() ?? '0') ?? 0.0;
+        final wavg = double.tryParse(d['weightedAvgPrice']?.toString() ?? '0') ?? 0.0;
+
+        final isUp = pct >= 0;
+        final pctColor = isUp ? const Color(0xFF10b981) : const Color(0xFFef4444);
+        final pctStr = '${isUp ? "+" : ""}${pct.toStringAsFixed(2)}%';
+
+        showDialog(context: context, builder: (ctx) => AlertDialog(
+          backgroundColor: const Color(0xFF111827),
+          title: Row(children: [
+            CircleAvatar(
+              backgroundColor: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF080d14) : const Color(0xFFf8fafc)),
+              radius: 14,
+              child: ClipOval(
+                child: Image.network(
+                  'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${symbol.split('/')[0].toLowerCase()}.png',
+                  width: 28,
+                  height: 28,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Center(
+                    child: Text(
+                      symbol.isNotEmpty ? (symbol.split('/')[0].length > 3 ? symbol.split('/')[0].substring(0, 3) : symbol.split('/')[0]) : '?',
+                      style: const TextStyle(color: Color(0xFF38bdf8), fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(symbol, style: TextStyle(color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)), fontWeight: FontWeight.bold)),
+          ]),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _dlgRow(AppTranslations.t('pos.price'), '\$${last.toStringAsFixed(4)}'),
+              _dlgRow(AppTranslations.t('pos.change_24h'), pctStr, color: pctColor),
+              _dlgRow(AppTranslations.t('pos.high_24h'), '\$${high.toStringAsFixed(4)}'),
+              _dlgRow(AppTranslations.t('pos.low_24h'), '\$${low.toStringAsFixed(4)}'),
+              _dlgRow(AppTranslations.t('pos.weighted_24h'), '\$${wavg.toStringAsFixed(4)}', color: Colors.grey),
+              _dlgRow(AppTranslations.t('pos.volume_24h'), '\$${vol.toStringAsFixed(0)}', color: const Color(0xFFf0b90b)),
+            ],
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppTranslations.t('misc.close')))],
+        ));
+      } else {
+        if (kDebugMode) debugPrint('Failed to load 24h data');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      if (kDebugMode) debugPrint('Error: \$e');
+    }
+  }
+
+  Widget _dlgRow(String label, String value, {Color? color}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          Text(value, style: TextStyle(color: color ?? (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)), fontWeight: FontWeight.bold, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+
   List<dynamic> _assets = [];
   List<dynamic> _removed = [];
   bool _isLoading = true;
@@ -9840,6 +9923,21 @@ class _AdminPermanentAssetsScreenState extends State<AdminPermanentAssetsScreen>
                                 Icon(Icons.push_pin, color: accent, size: 18),
                                 const SizedBox(width: 8),
                                 Expanded(child: Text(sym, style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14))),
+                                InkWell(
+                                  onTap: () => _show24hDetails(sym),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.bar_chart, color: accent, size: 18),
+                                        const SizedBox(width: 3),
+                                        Text('24h', style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.bold)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                                 IconButton(
                                   icon: Icon(Icons.delete_outline, color: red, size: 20),
                                   onPressed: _isBusy ? null : () => _remove(sym),
