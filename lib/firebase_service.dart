@@ -31,9 +31,9 @@ class FirebaseService {
     if (token != null) {
       try {
         await http.post(
-          Uri.parse('http://100.77.27.80:8553/api/update_fcm_token'),
+          Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/update_fcm_token'),
           headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'user_id': 556, 'fcm_token': token}),
+          body: jsonEncode({'user_id': 556, 'fcm_token': token, 'platform': 'android'}),
         );
         debugPrint("Token sent successfully to server.");
       } catch (e) {
@@ -141,7 +141,7 @@ class FirebaseService {
           'Authorization': 'Bearer $authToken',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'user_id': userId, 'fcm_token': token}),
+        body: jsonEncode({'user_id': userId, 'fcm_token': token, 'platform': 'web'}),
       );
       debugPrint('[WEB_FCM] Register: ${res.statusCode}');
     } catch (e) {

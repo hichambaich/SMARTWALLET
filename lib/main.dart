@@ -2077,7 +2077,7 @@ class _ExpandablePositionCardState extends State<ExpandablePositionCard> {
                       children: [
                         Icon(Icons.bar_chart, size: 14, color: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2))),
                         const SizedBox(width: 4),
-                        Text(AppTranslations.t('pos.details_24h'), style: TextStyle(fontSize: 13, color: widget.accent, fontWeight: FontWeight.bold)),
+                        Text('24h', style: TextStyle(fontSize: 13, color: widget.accent, fontWeight: FontWeight.bold)),
                         const SizedBox(width: 4),
                         Icon(Icons.arrow_forward_ios, size: 10, color: widget.accent),
                       ],
@@ -9519,20 +9519,10 @@ class _PermanentAssetsScreenState extends State<PermanentAssetsScreen> {
                                           ),
                                         ),
                                       ),
-                                      InkWell(
-                                        onTap: _isBusy ? null : () => _remove(sym),
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Icon(Icons.delete_outline, color: Color(0xFFef4444), size: 18),
-                                              const SizedBox(width: 3),
-                                              Text(AppTranslations.t('trade.delete_btn'), style: const TextStyle(color: Color(0xFFef4444), fontSize: 12, fontWeight: FontWeight.bold)),
-                                            ],
-                                          ),
-                                        ),
+                                      IconButton(
+                                        icon: const Icon(Icons.delete_outline, color: Color(0xFFef4444), size: 20),
+                                        onPressed: _isBusy ? null : () => _remove(sym),
+                                        tooltip: 'Remove',
                                       ),
                                     ],
                                   ),
