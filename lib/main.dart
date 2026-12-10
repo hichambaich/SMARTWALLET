@@ -550,7 +550,7 @@ class SplashScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ClipOval(child: Image.asset('assets/images/logo.png', width: 140, height: 140, fit: BoxFit.cover)),
+              ClipOval(child: Image.asset('assets/images/logo.png', width: 100, height: 100, fit: BoxFit.cover)),
               const SizedBox(height: 24),
               const Text(
                 'SMARTWALLET',
@@ -705,7 +705,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ClipOval(child: Image.asset('assets/images/logo.png', width: 80, height: 80, fit: BoxFit.cover)),
+              ClipOval(child: Image.asset('assets/images/logo.png', width: 60, height: 60, fit: BoxFit.cover)),
               const SizedBox(height: 10),
               const Text('SMARTWALLET', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF00d9ff))),
               const SizedBox(height: 4),
@@ -1158,7 +1158,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     textDirection: TextDirection.ltr,
                     child: Row(
                       children: [
-                        ClipOval(child: Image.asset('assets/images/logo.png', width: 28, height: 28, fit: BoxFit.cover)),
+                        ClipOval(child: Image.asset('assets/images/logo.png', width: 22, height: 22, fit: BoxFit.cover)),
                         const Text('SMARTWALLET', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF00d9ff))),
                       ],
                     ),
@@ -4412,7 +4412,7 @@ class LegalScreen extends StatelessWidget {
               children: [
                 Text(AppTranslations.t('legal.footer_owner'), style: TextStyle(fontSize: 10, color: textMuted)),
                 const SizedBox(height: 4),
-                ClipOval(child: Image.asset('assets/images/logo.png', width: 12, height: 12, fit: BoxFit.cover)),
+                ClipOval(child: Image.asset('assets/images/logo.png', width: 10, height: 10, fit: BoxFit.cover)),
                 const SizedBox(height: 4),
                 InkWell(onTap: () => openUrl('mailto:transparancygo@gmail.com'), child: Text(AppTranslations.t('legal.footer_contact'), style: TextStyle(fontSize: 10, color: accent))),
               ],
