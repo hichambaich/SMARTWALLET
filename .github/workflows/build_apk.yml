@@ -120,7 +120,7 @@ jobs:
 
       - name: Download & Generate All Web Icons
         run: |
-          wget -O /tmp/logo_src.jpg "https://files.catbox.moe/gcay2x.jpg"
+          wget -O /tmp/logo_src.jpg "https://files.catbox.moe/s62vgi.jpg"
           convert /tmp/logo_src.jpg -resize 32x32       web/favicon.png
           convert /tmp/logo_src.jpg -resize 180x180     web/icons/Icon-192.png
           convert /tmp/logo_src.jpg -resize 192x192     web/icons/Icon-192.png
