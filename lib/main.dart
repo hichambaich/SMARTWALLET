@@ -6883,6 +6883,39 @@ class _TradingSettingsScreenState extends State<TradingSettingsScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                // ===== Earn Auto-Subscribe Warning (always visible) =====
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1e3a5f),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF3b82f6)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.info_outline, color: Color(0xFF3b82f6), size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppTranslations.t('wallet.earn_warning_title'),
+                              style: const TextStyle(color: Color(0xFF60a5fa), fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              AppTranslations.t('wallet.earn_warning_body'),
+                              style: const TextStyle(color: Colors.grey, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 if (!_binanceConnected) ...[
                   Container(
                     padding: const EdgeInsets.all(16),

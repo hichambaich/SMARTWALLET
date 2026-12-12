@@ -886,5 +886,9 @@
     "start_chat": "Start Chat",
     "admin_inbox_sub": "Read and reply to user messages",
     "inbox": "Chat Inbox"
+  },
+  "wallet": {
+    "earn_warning_title": "Important: Disable Auto-Subscribe",
+    "earn_warning_body": "If \"Auto-Subscribe\" is enabled in Binance Earn, your funds will be moved to Earn automatically and the bot won't be able to see them. Please disable it in your Binance app before connecting."
   }
 }

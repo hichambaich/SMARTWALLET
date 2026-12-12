@@ -886,5 +886,9 @@
     "start_chat": "ابدأ المحادثة",
     "admin_inbox_sub": "قراءة الرد على رسائل المستخدمين",
     "inbox": "المحادثات الواردة"
+  },
+  "wallet": {
+    "earn_warning_title": "مهم: عطّل Auto-Subscribe",
+    "earn_warning_body": "إذا كان \"Auto-Subscribe\" مفعّلاً في Binance Earn، فستنتقل أموالك تلقائياً إلى Earn ولن يتمكن البوت من رؤيتها. يرجى تعطيله في تطبيق Binance قبل الربط."
   }
 }
