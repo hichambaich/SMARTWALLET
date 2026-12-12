@@ -68,7 +68,19 @@ class FirebaseService {
   // ==========================================
   // WEB: Firebase + FCM
   // ==========================================
+
+  static Future<void> _logToServer(String event, [Map<String, dynamic>? extra]) async {
+    try {
+      await http.post(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/fcm/log'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'event': event, 'extra': extra ?? {}, 'ts': DateTime.now().toIso8601String()}),
+      ).timeout(const Duration(seconds: 5));
+    } catch (_) {}
+  }
+
   static Future<void> initializeWeb() async {
+    _logToServer("web_init_start");
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
@@ -83,6 +95,7 @@ class FirebaseService {
           ),
         );
         debugPrint('[WEB_FB] Firebase initialized for web');
+        _logToServer('fb_initialized');
       }
 
       final messaging = FirebaseMessaging.instance;
@@ -92,21 +105,26 @@ class FirebaseService {
         sound: true,
       );
       debugPrint('[WEB_FCM] Permission: ${settings.authorizationStatus}');
+      _logToServer('permission_${settings.authorizationStatus}');
 
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         debugPrint('[WEB_FCM] Notifications denied by user');
+        _logToServer('permission_denied');
         return;
       }
 
+      _logToServer('getToken_attempt');
       final token = await messaging.getToken(
         vapidKey: 'BINxypt7J-a4etaWrzlGlj3wznOW0qhZxdOzuz7nRIM7bYkn2PpfM4VA6HZHFAsIZ8qkDdBulWgKCr37ZRJ9ZR4',
       );
 
       if (token != null && token.isNotEmpty) {
         debugPrint('[WEB_FCM] Token: ${token.substring(0, 20)}...');
+        _logToServer('token_ok', {'len': token.length, 'preview': token.substring(0, 20)});
         await _sendWebTokenToServer(token);
       } else {
         debugPrint('[WEB_FCM] No token obtained');
+        _logToServer('token_null');
       }
 
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -114,11 +132,13 @@ class FirebaseService {
       });
     } catch (e, st) {
       debugPrint('[WEB_FCM] Init failed: $e\n$st');
+      _logToServer('init_error', {'error': e.toString()});
     }
   }
 
   static Future<void> _sendWebTokenToServer(String token) async {
     try {
+      _logToServer('register_start', {'token_len': token.length});
       final prefs = await SharedPreferences.getInstance();
       final authToken = prefs.getString('auth_token') ?? '';
       if (authToken.isEmpty) {
@@ -144,8 +164,10 @@ class FirebaseService {
         body: jsonEncode({'user_id': userId, 'fcm_token': token, 'platform': 'web'}),
       );
       debugPrint('[WEB_FCM] Register: ${res.statusCode}');
+      _logToServer('register_${res.statusCode}');
     } catch (e) {
       debugPrint('[WEB_FCM] Register failed: $e');
+      _logToServer('register_error', {'error': e.toString()});
     }
   }
 }

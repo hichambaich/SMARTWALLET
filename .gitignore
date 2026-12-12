@@ -53,3 +53,8 @@ android/key.properties
 
 # Auto-generated macOS plugin registrant
 macos/Flutter/GeneratedPluginRegistrant.swift
+
+saas_users.db
+*.db
+*.db-shm
+*.db-wal

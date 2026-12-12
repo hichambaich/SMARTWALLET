@@ -34,5 +34,17 @@
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
+
+  <!-- Firebase Messaging Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
+          .then(function(reg) { console.log('[SW] Firebase Messaging registered:', reg.scope); })
+          .catch(function(err) { console.error('[SW] Registration failed:', err); });
+      });
+    }
+  </script>
+
 </body>
 </html>
