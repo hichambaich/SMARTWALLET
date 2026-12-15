@@ -62,6 +62,7 @@ final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.dark);
 
 final ValueNotifier<String> languageNotifier = ValueNotifier('en');
 
+
 class AppTranslations {
   static Map<String, dynamic> _en = {};
   static Map<String, dynamic> _ar = {};
@@ -687,7 +688,18 @@ class _LoginScreenState extends State<LoginScreen> {
         }
         widget.onLoginSuccess(data['token']);
       } else {
-        setState(() => _error = data['detail'] ?? AppTranslations.t('auth.err_login_failed'));
+        final detail = data['detail']?.toString() ?? '';
+        String errorMsg;
+        if (detail == 'UNVERIFIED') {
+          errorMsg = AppTranslations.t('auth.err_unverified');
+        } else if (detail == 'PENDING_APPROVAL') {
+          errorMsg = AppTranslations.t('auth.err_pending_approval');
+        } else if (detail.isNotEmpty) {
+          errorMsg = detail;
+        } else {
+          errorMsg = AppTranslations.t('auth.err_login_failed');
+        }
+        setState(() => _error = errorMsg);
       }
     } catch (e) {
       setState(() => _error = 'Connection error');
@@ -748,14 +760,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _login,
                   style: ElevatedButton.styleFrom(backgroundColor: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2)), foregroundColor: Colors.black),
-                  child: _isLoading ? const CircularProgressIndicator() : const Text('LOGIN', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: _isLoading ? const CircularProgressIndicator() : Text(AppTranslations.t('auth.login_btn'), style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Don't have an account?", style: TextStyle(color: Colors.grey, fontSize: 13)),
+                  Text(AppTranslations.t('auth.no_account'), style: const TextStyle(color: Colors.grey, fontSize: 13)),
                   TextButton(
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const RegisterScreen())),
                     child: Text(AppTranslations.t('auth.register_link'), style: TextStyle(color: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2)), fontWeight: FontWeight.bold, fontSize: 13)),
@@ -3849,11 +3861,33 @@ class MenuScreen extends StatelessWidget {
                   iconColor: const Color(0xFFef4444),
                   onTap: () async {
                     final prefs = await SharedPreferences.getInstance();
+
+                    // 1. Revoke impersonation session on backend
+                    try {
+                      final impersonationToken = prefs.getString('auth_token') ?? '';
+                      if (impersonationToken.isNotEmpty) {
+                        await http.post(
+                          Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/impersonate/exit'),
+                          headers: {
+                            'Authorization': 'Bearer $impersonationToken',
+                            'Content-Type': 'application/json',
+                          },
+                        ).timeout(const Duration(seconds: 5));
+                      }
+                    } catch (e) {
+                      if (kDebugMode) debugPrint('[IMPERSONATE_EXIT] $e');
+                    }
+
+                    // 2. Restore admin token
                     final adminToken = snapshot.data!;
                     await prefs.setString('auth_token', adminToken);
                     await prefs.remove('admin_backup_token');
+
                     if (context.mounted) {
-                      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(MaterialPageRoute(builder: (c) => AuthGate(key: ValueKey('impersonate_${DateTime.now().millisecondsSinceEpoch}'))), (route) => false);
+                      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (c) => AuthGate(key: ValueKey('impersonate_${DateTime.now().millisecondsSinceEpoch}'))),
+                        (route) => false,
+                      );
                     }
                   },
                 );
@@ -3861,6 +3895,18 @@ class MenuScreen extends StatelessWidget {
               return const SizedBox.shrink();
             },
           ),
+          _menuItem(
+            title: AppTranslations.t('subscription.title'),
+            subtitle: AppTranslations.t('subscription.menu_sub'),
+            icon: Icons.workspace_premium,
+            iconColor: const Color(0xFFfbbf24),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SubscriptionScreen())),
+          ),
+          _menuItem(title: AppTranslations.t('menu.connect_binance_full'), subtitle: AppTranslations.t('menu.connect_binance_full_sub'), icon: Icons.link, iconColor: const Color(0xFF38bdf8), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const TradingSettingsScreen()))),
+          _menuItem(title: AppTranslations.t('menu.submenu_account'), subtitle: AppTranslations.t('menu.submenu_account_sub'), icon: Icons.person, iconColor: const Color(0xFFa78bfa), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => SubMenuScreen(title: AppTranslations.t('menu.submenu_account'), items: [
+            SubMenuItem(title: AppTranslations.t('menu.submenu_account'), subtitle: AppTranslations.t('account.sub'), icon: Icons.person, iconColor: const Color(0xFFa78bfa), route: const MyAccountScreen()),
+            SubMenuItem(title: AppTranslations.t('menu.settings'), subtitle: AppTranslations.t('menu.settings_sub'), icon: Icons.settings, iconColor: const Color(0xFF94a3b8), route: const AppSettingsScreen()),
+          ])))),
           _menuItem(title: AppTranslations.t('menu.submenu_explore'), subtitle: AppTranslations.t('menu.submenu_explore_sub'), icon: Icons.explore, iconColor: const Color(0xFFfbbf24), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => SubMenuScreen(title: AppTranslations.t('menu.submenu_explore'), items: [
             SubMenuItem(title: AppTranslations.t('menu.search_asset'), subtitle: AppTranslations.t('menu.search_asset_sub'), icon: Icons.search, iconColor: const Color(0xFFfbbf24), route: const SearchAssetScreen()),
             SubMenuItem(title: AppTranslations.t('menu.active_universe'), subtitle: AppTranslations.t('menu.active_universe_sub'), icon: Icons.public, iconColor: (themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2)), route: const ActiveUniverseScreen()),
@@ -3876,19 +3922,10 @@ class MenuScreen extends StatelessWidget {
             SubMenuItem(title: AppTranslations.t('analytics.title'), subtitle: AppTranslations.t('analytics.sub'), icon: Icons.analytics, iconColor: const Color(0xFF38bdf8), route: const AnalyticsScreen()),
             SubMenuItem(title: AppTranslations.t('menu.errors'), subtitle: AppTranslations.t('menu.errors_sub'), icon: Icons.bug_report, iconColor: const Color(0xFFef4444), route: const TechnicalErrorsScreen()),
           ])))),
-          _menuItem(title: AppTranslations.t('menu.connect_binance_full'), subtitle: AppTranslations.t('menu.connect_binance_full_sub'), icon: Icons.link, iconColor: const Color(0xFF38bdf8), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const TradingSettingsScreen()))),
-          _menuItem(title: AppTranslations.t('menu.submenu_account'), subtitle: AppTranslations.t('menu.submenu_account_sub'), icon: Icons.person, iconColor: const Color(0xFFa78bfa), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => SubMenuScreen(title: AppTranslations.t('menu.submenu_account'), items: [
-            SubMenuItem(title: AppTranslations.t('menu.submenu_account'), subtitle: AppTranslations.t('account.sub'), icon: Icons.person, iconColor: const Color(0xFFa78bfa), route: const MyAccountScreen()),
-            SubMenuItem(title: AppTranslations.t('menu.settings'), subtitle: AppTranslations.t('menu.settings_sub'), icon: Icons.settings, iconColor: const Color(0xFF94a3b8), route: const AppSettingsScreen()),
-          ])))),
+          
+          
           _menuItem(title: AppTranslations.t('support.title'), subtitle: AppTranslations.t('support.sub'), icon: Icons.help_outline, iconColor: const Color(0xFF38bdf8), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => SupportScreen(userId: userId)))),
-          _menuItem(
-            title: AppTranslations.t('subscription.title'),
-            subtitle: AppTranslations.t('subscription.menu_sub'),
-            icon: Icons.workspace_premium,
-            iconColor: const Color(0xFFfbbf24),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SubscriptionScreen())),
-          ),
+          
           _menuItem(title: AppTranslations.t('menu.submenu_legal'), subtitle: AppTranslations.t('menu.submenu_legal_sub'), icon: Icons.gavel, iconColor: const Color(0xFF38bdf8), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => SubMenuScreen(title: AppTranslations.t('menu.submenu_legal'), items: [
             SubMenuItem(title: AppTranslations.t('legal.terms_title'), subtitle: AppTranslations.t('legal.terms_sub'), icon: Icons.gavel, iconColor: const Color(0xFF38bdf8), route: const TermsScreen()),
             SubMenuItem(title: AppTranslations.t('legal.privacy_title'), subtitle: AppTranslations.t('legal.privacy_sub'), icon: Icons.shield, iconColor: const Color(0xFFa78bfa), route: const PrivacyScreen()),
@@ -4497,6 +4534,245 @@ class DeveloperPanelScreen extends StatefulWidget {
 
 class _DeveloperPanelScreenState extends State<DeveloperPanelScreen> {
   int _adminUnreadCount = 0;
+  bool _regOpen = false;
+  int _regMax = 6;
+  int _regWin = 600;
+  int _pendingCount = 0;
+  int _pendingPaymentsCount = 0;
+
+  Future<void> _fetchPendingPaymentsCount() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      if (token.isEmpty) return;
+      final res = await http.get(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/payments/pending'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (mounted) {
+          setState(() => _pendingPaymentsCount = (data['payments'] as List?)?.length ?? 0);
+        }
+      }
+    } catch (e) {
+      debugPrint('pending payments count error: $e');
+    }
+  }
+
+  Future<void> _fetchPendingCount() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      if (token.isEmpty) return;
+      final res = await http.get(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/users/pending'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (mounted) {
+          setState(() => _pendingCount = (data['pending'] as List?)?.length ?? 0);
+        }
+      }
+    } catch (e) {
+      debugPrint('pending count error: $e');
+    }
+  }
+
+  Future<void> _fetchRegStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      if (token.isEmpty) return;
+      final res = await http.get(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/registration/status'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (mounted) {
+          setState(() {
+            _regOpen = data['registration_open'] == true;
+            _regMax = (data['registration_max_per_window'] as num?)?.toInt() ?? 6;
+            _regWin = (data['registration_window_seconds'] as num?)?.toInt() ?? 600;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Reg fetch error: $e');
+    }
+  }
+
+  Future<void> _toggleRegistration() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      final res = await http.post(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/registration/update'),
+        headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
+        body: jsonEncode({'registration_open': !_regOpen}),
+      );
+      if (res.statusCode == 200) {
+        await _fetchRegStatus();
+      }
+    } catch (e) {
+      debugPrint('Reg toggle error: $e');
+    }
+  }
+
+  Future<void> _saveRegSettings(int max, int win) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      final res = await http.post(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/registration/update'),
+        headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'registration_max_per_window': max,
+          'registration_window_seconds': win,
+        }),
+      );
+      if (res.statusCode == 200) {
+        await _fetchRegStatus();
+      }
+    } catch (e) {
+      debugPrint('Reg save error: $e');
+    }
+  }
+
+  Future<void> _showRegistrationDialog() async {
+    await _fetchRegStatus();
+    if (!mounted) return;
+
+    final maxCtrl = TextEditingController(text: _regMax.toString());
+    final winCtrl = TextEditingController(text: _regWin.toString());
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlgState) => AlertDialog(
+          backgroundColor: cardBg,
+          title: Row(
+            children: [
+              Icon(_regOpen ? Icons.lock_open : Icons.lock,
+                   color: _regOpen ? green : red, size: 24),
+              const SizedBox(width: 8),
+              Text(AppTranslations.t('admin.registration_control'),
+                   style: TextStyle(
+                     color: themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a),
+                     fontWeight: FontWeight.bold,
+                   )),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(AppTranslations.t('admin.registration_status'), style: const TextStyle(color: Colors.grey)),
+                  Text(_regOpen ? AppTranslations.t('admin.registration_open_status') : AppTranslations.t('admin.registration_closed_status'),
+                       style: TextStyle(
+                         color: _regOpen ? green : red,
+                         fontWeight: FontWeight.bold,
+                       )),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _regOpen ? red : green,
+                  ),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    await _toggleRegistration();
+                    if (mounted) {
+                      setDlgState(() {});
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(AppTranslations.t('admin.registration_status_changed').replaceAll('{status}', !_regOpen ? AppTranslations.t('admin.registration_open_status') : AppTranslations.t('admin.registration_closed_status'))),
+                          backgroundColor: green,
+                        ),
+                      );
+                    }
+                  },
+                  child: Text(
+                    _regOpen ? AppTranslations.t('admin.registration_btn_close') : AppTranslations.t('admin.registration_btn_open'),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const Divider(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: maxCtrl,
+                      keyboardType: TextInputType.number,
+                      style: TextStyle(color: themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)),
+                      decoration: InputDecoration(
+                        labelText: AppTranslations.t('admin.registration_max'),
+                        hintText: '6',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: winCtrl,
+                      keyboardType: TextInputType.number,
+                      style: TextStyle(color: themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)),
+                      decoration: InputDecoration(
+                        labelText: AppTranslations.t('admin.registration_window'),
+                        hintText: '600',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                AppTranslations.t('admin.registration_hint'),
+                style: const TextStyle(color: Colors.grey, fontSize: 11),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppTranslations.t('misc.cancel'),
+                         style: const TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: accent),
+              onPressed: () async {
+                final mx = int.tryParse(maxCtrl.text) ?? _regMax;
+                final wn = int.tryParse(winCtrl.text) ?? _regWin;
+                final messenger = ScaffoldMessenger.of(context);
+                final navigator = Navigator.of(ctx);
+                await _saveRegSettings(mx, wn);
+                if (mounted) {
+                  navigator.pop();
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(AppTranslations.t('admin.registration_saved').replaceAll('{max}', '$mx').replaceAll('{win}', '$wn')),
+                             backgroundColor: green),
+                  );
+                }
+              },
+              child: Text(AppTranslations.t('admin.save'), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _fetchAdminUnread() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -4527,6 +4803,9 @@ class _DeveloperPanelScreenState extends State<DeveloperPanelScreen> {
     _fetchAdminUnread();
     super.initState();
     _fetchUsers();
+    _fetchRegStatus();
+    _fetchPendingCount();
+    _fetchPendingPaymentsCount();
   }
 
   Future<void> _fetchUsers() async {
@@ -4553,12 +4832,14 @@ class _DeveloperPanelScreenState extends State<DeveloperPanelScreen> {
     void _showAdminMenu(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (c) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
@@ -4573,12 +4854,47 @@ class _DeveloperPanelScreenState extends State<DeveloperPanelScreen> {
             ),
             Divider(color: borderColor, height: 1),
             ListTile(
-              leading: Icon(Icons.payments, color: green),
-              title: Text(AppTranslations.t('admin.payment_approvals'), style: TextStyle(color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)), fontWeight: FontWeight.bold)),
-              subtitle: Text(AppTranslations.t('admin.payment_approvals_sub'), style: const TextStyle(fontSize: 12)),
+              leading: Badge(
+                isLabelVisible: _pendingCount > 0,
+                label: Text('$_pendingCount'),
+                backgroundColor: red,
+                child: const Icon(Icons.how_to_reg, color: Color(0xFFf59e0b)),
+              ),
+              title: Text(AppTranslations.t('admin.pending_approvals'),
+                         style: TextStyle(
+                           color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)),
+                           fontWeight: FontWeight.bold,
+                         )),
+              subtitle: Text(
+                _pendingCount > 0 ? '$_pendingCount ${AppTranslations.t('admin.pending_approvals')}' : AppTranslations.t('admin.no_pending'),
+                style: const TextStyle(fontSize: 12),
+              ),
               onTap: () {
                 Navigator.pop(c);
-                Navigator.push(context, MaterialPageRoute(builder: (c) => const PendingPaymentsScreen())).then((_) => _fetchUsers());
+                Navigator.push(context, MaterialPageRoute(builder: (c) => const PendingApprovalsScreen()))
+                  .then((_) => _fetchPendingCount());
+              },
+            ),
+            ListTile(
+              leading: Badge(
+                isLabelVisible: _pendingPaymentsCount > 0,
+                label: Text('$_pendingPaymentsCount'),
+                backgroundColor: red,
+                child: Icon(Icons.payments, color: green),
+              ),
+              title: Text(AppTranslations.t('admin.payment_approvals'), style: TextStyle(color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)), fontWeight: FontWeight.bold)),
+              subtitle: Text(
+                _pendingPaymentsCount > 0
+                  ? '$_pendingPaymentsCount ${AppTranslations.t('admin.payment_approvals_sub')}'
+                  : AppTranslations.t('admin.payment_approvals_sub'),
+                style: const TextStyle(fontSize: 12),
+              ),
+              onTap: () {
+                Navigator.pop(c);
+                Navigator.push(context, MaterialPageRoute(builder: (c) => const PendingPaymentsScreen())).then((_) {
+                  _fetchUsers();
+                  _fetchPendingPaymentsCount();
+                });
               },
             ),
             ListTile(
@@ -4613,6 +4929,31 @@ class _DeveloperPanelScreenState extends State<DeveloperPanelScreen> {
               },
             ),
             ListTile(
+              leading: Badge(
+                isLabelVisible: !_regOpen,
+                label: const Text('!'),
+                backgroundColor: red,
+                child: Icon(_regOpen ? Icons.lock_open : Icons.lock,
+                            color: _regOpen ? green : red),
+              ),
+              title: Text(AppTranslations.t('admin.registration_control'),
+                         style: TextStyle(
+                           color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)),
+                           fontWeight: FontWeight.bold,
+                         )),
+              subtitle: Text(_regOpen ? AppTranslations.t('admin.registration_menu_open') : AppTranslations.t('admin.registration_menu_closed'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _regOpen ? green : red,
+                              fontWeight: FontWeight.w600,
+                            )),
+              onTap: () {
+                Navigator.pop(c);
+                _showRegistrationDialog();
+              },
+            ),
+            
+            ListTile(
               leading: Icon(Icons.refresh, color: accent),
               title: Text(AppTranslations.t('admin.refresh_users'), style: TextStyle(color: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a)))),
               onTap: () {
@@ -4622,6 +4963,7 @@ class _DeveloperPanelScreenState extends State<DeveloperPanelScreen> {
             ),
             const SizedBox(height: 8),
           ],
+        ),
         ),
       ),
     );
@@ -4751,6 +5093,280 @@ class _SystemAdminCard extends StatelessWidget {
   }
 }
 
+// ============================================================
+// PENDING APPROVALS SCREEN
+// ============================================================
+class PendingApprovalsScreen extends StatefulWidget {
+  const PendingApprovalsScreen({super.key});
+  @override
+  State<PendingApprovalsScreen> createState() => _PendingApprovalsScreenState();
+}
+
+class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
+  List<dynamic> _pending = [];
+  bool _isLoading = true;
+  String _error = '';
+  final Set<int> _busyIds = {};
+
+  Color get cardBg => themeNotifier.value == ThemeMode.dark ? const Color(0xFF101722) : Colors.white;
+  Color get borderColor => themeNotifier.value == ThemeMode.dark ? const Color(0xFF202d42) : const Color(0xFFe2e8f0);
+  Color get accent => themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2);
+  final Color green = const Color(0xFF10b981);
+  final Color red = const Color(0xFFef4444);
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchPending();
+  }
+
+  Future<String?> _token() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token');
+  }
+
+  Future<void> _fetchPending() async {
+    setState(() { _isLoading = true; _error = ''; });
+    try {
+      final t = await _token();
+      final res = await http.get(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/users/pending'),
+        headers: {'Authorization': 'Bearer $t'},
+      );
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        setState(() {
+          _pending = data['pending'] ?? [];
+          _isLoading = false;
+        });
+      } else {
+        setState(() { _error = 'Failed: ${res.statusCode}'; _isLoading = false; });
+      }
+    } catch (e) {
+      setState(() { _error = 'Error: $e'; _isLoading = false; });
+    }
+  }
+
+  Future<void> _approve(int uid) async {
+    setState(() => _busyIds.add(uid));
+    try {
+      final t = await _token();
+      final res = await http.post(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/users/$uid/approve'),
+        headers: {'Authorization': 'Bearer $t'},
+      );
+      if (mounted) {
+        final ok = res.statusCode == 200;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ok ? AppTranslations.t('admin.approved_success') : 'Failed'),
+          backgroundColor: ok ? green : red,
+        ));
+        if (ok) await _fetchPending();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Error: $e'), backgroundColor: red,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(uid));
+    }
+  }
+
+  Future<void> _reject(int uid, String username) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cardBg,
+        title: Text(AppTranslations.t('admin.reject_confirm_title'),
+          style: TextStyle(color: themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a), fontWeight: FontWeight.bold)),
+        content: Text(AppTranslations.t('admin.reject_confirm_msg').replaceAll('{username}', username),
+          style: TextStyle(color: themeNotifier.value == ThemeMode.dark ? Colors.white70 : const Color(0xFF475569))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppTranslations.t('misc.cancel'), style: const TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(AppTranslations.t('admin.reject'), style: TextStyle(color: red, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _busyIds.add(uid));
+    try {
+      final t = await _token();
+      final res = await http.post(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/users/$uid/reject'),
+        headers: {'Authorization': 'Bearer $t'},
+      );
+      if (mounted) {
+        final ok = res.statusCode == 200;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ok ? AppTranslations.t('admin.rejected_success') : 'Failed'),
+          backgroundColor: ok ? green : red,
+        ));
+        if (ok) await _fetchPending();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Error: $e'), backgroundColor: red,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(uid));
+    }
+  }
+
+  String _timeAgo(dynamic ts) {
+    if (ts == null) return '';
+    try {
+      final t = (ts as num).toDouble();
+      final diff = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch((t * 1000).toInt()));
+      if (diff.inMinutes < 1) return 'just now';
+      if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+      if (diff.inHours < 24) return '${diff.inHours}h ago';
+      return '${diff.inDays}d ago';
+    } catch (_) { return ''; }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: themeNotifier.value == ThemeMode.dark ? const Color(0xFF080d14) : const Color(0xFFf8fafc),
+      appBar: AppBar(
+        backgroundColor: cardBg,
+        leading: IconButton(icon: Icon(Icons.arrow_back, color: accent), onPressed: () => Navigator.pop(context)),
+        title: Text(
+          '${AppTranslations.t('admin.pending_approvals')} (${_pending.length})',
+          style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        actions: [
+          IconButton(icon: Icon(Icons.refresh, color: accent), onPressed: _fetchPending),
+        ],
+      ),
+      body: _isLoading
+        ? Center(child: CircularProgressIndicator(color: accent))
+        : _error.isNotEmpty
+          ? Center(child: Text(_error, style: const TextStyle(color: Colors.red)))
+          : _pending.isEmpty
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle_outline, size: 60, color: green.withOpacity(0.5)),
+                    const SizedBox(height: 12),
+                    Text(AppTranslations.t('admin.no_pending'),
+                      style: TextStyle(color: themeNotifier.value == ThemeMode.dark ? Colors.white70 : const Color(0xFF475569), fontSize: 14)),
+                  ],
+                ),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: _pending.length,
+                itemBuilder: (context, index) {
+                  final u = _pending[index];
+                  final uid = (u['id'] as num?)?.toInt() ?? 0;
+                  final username = u['username']?.toString() ?? '?';
+                  final email = u['email']?.toString() ?? '?';
+                  final createdAt = u['created_at'];
+                  final isVerified = u['is_verified'] == 1;
+                  final isBusy = _busyIds.contains(uid);
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.person, color: accent, size: 28),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('$username (ID: $uid)',
+                                    style: TextStyle(
+                                      color: themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    )),
+                                  const SizedBox(height: 2),
+                                  Text(email, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(isVerified ? Icons.verified : Icons.cancel,
+                                 color: isVerified ? green : red, size: 14),
+                            const SizedBox(width: 4),
+                            Text(
+                              isVerified ? 'Verified' : 'Not verified',
+                              style: TextStyle(color: isVerified ? green : red, fontSize: 11, fontWeight: FontWeight.w600),
+                            ),
+                            const Spacer(),
+                            const Icon(Icons.access_time, color: Colors.grey, size: 12),
+                            const SizedBox(width: 4),
+                            Text(_timeAgo(createdAt), style: const TextStyle(color: Colors.grey, fontSize: 11)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: isBusy ? null : () => _approve(uid),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: green,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                ),
+                                icon: isBusy
+                                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  : const Icon(Icons.check, size: 16),
+                                label: Text(AppTranslations.t('admin.approve'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: isBusy ? null : () => _reject(uid, username),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: red,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                ),
+                                icon: const Icon(Icons.close, size: 16),
+                                label: Text(AppTranslations.t('admin.reject'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+    );
+  }
+}
+
 class SystemAdminPanelScreen extends StatefulWidget {
   const SystemAdminPanelScreen({super.key});
   @override
@@ -4762,6 +5378,7 @@ class _SystemAdminPanelScreenState extends State<SystemAdminPanelScreen> {
   Map<String, dynamic> _stats = {};
   bool _isBackupLoading = false;
   bool _isRestartLoading = false;
+  Map<String, dynamic> _userStats = {};
 
   Color get cardBg => themeNotifier.value == ThemeMode.dark ? const Color(0xFF101722) : Colors.white;
   Color get borderColor => themeNotifier.value == ThemeMode.dark ? const Color(0xFF202d42) : const Color(0xFFe2e8f0);
@@ -4774,6 +5391,7 @@ class _SystemAdminPanelScreenState extends State<SystemAdminPanelScreen> {
   void initState() {
     super.initState();
     _fetchStats();
+    _fetchUserStats();
   }
 
   Future<String?> _token() async {
@@ -4792,6 +5410,21 @@ class _SystemAdminPanelScreenState extends State<SystemAdminPanelScreen> {
       }
     } catch (e) {
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _fetchUserStats() async {
+    try {
+      final t = await _token();
+      final res = await http.get(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/admin/users/stats'),
+        headers: {'Authorization': 'Bearer $t'},
+      );
+      if (res.statusCode == 200) {
+        setState(() => _userStats = jsonDecode(res.body));
+      }
+    } catch (e) {
+      debugPrint('fetchUserStats: $e');
     }
   }
 
@@ -5125,6 +5758,40 @@ class _SystemAdminPanelScreenState extends State<SystemAdminPanelScreen> {
         : SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // ========== Users Overview ==========
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Icon(Icons.people, color: accent, size: 22),
+                    const SizedBox(width: 8),
+                    Text(AppTranslations.t('admin.users_overview'), style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 14)),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Text(AppTranslations.t('admin.total_users'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                    Text('${_userStats['total'] ?? 0}', style: TextStyle(color: themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a), fontWeight: FontWeight.bold, fontSize: 13)),
+                  ]),
+                  const SizedBox(height: 6),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Text(AppTranslations.t('admin.verified_users'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                    Text('${_userStats['verified'] ?? 0}', style: const TextStyle(color: Color(0xFF10b981), fontWeight: FontWeight.bold, fontSize: 13)),
+                  ]),
+                  const SizedBox(height: 6),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Text(AppTranslations.t('admin.active_users'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                    Text('${_userStats['active'] ?? 0}', style: const TextStyle(color: Color(0xFF10b981), fontWeight: FontWeight.bold, fontSize: 13)),
+                  ]),
+                  const SizedBox(height: 6),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Text(AppTranslations.t('admin.bots_running'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                    Text('${_userStats['bots_running'] ?? 0}', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 13)),
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              // ========== System Stats ==========
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
@@ -7701,29 +8368,99 @@ class ActiveSessionsScreen extends StatefulWidget {
 }
 
 class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
+  late List<dynamic> _sessions;
+  String? _authToken;
+  int? _currentSessionId;
+
+  @override
+  void initState() {
+    super.initState();
+    _sessions = List.from(widget.sessions);
+    _loadAuthToken();
+  }
+
+  Future<void> _loadAuthToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    _authToken = prefs.getString('auth_token');
+    _detectCurrentSession();
+  }
+
+  void _detectCurrentSession() {
+    if (_authToken == null) return;
+    for (final s in _sessions) {
+      if (s['token'] == _authToken) {
+        _currentSessionId = s['id'] as int?;
+        break;
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _fetchSessions() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      final res = await http.get(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/account/sessions'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (mounted) {
+          setState(() {
+            _sessions = List.from(data['sessions'] ?? []);
+          });
+          _detectCurrentSession();
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('fetchSessions failed: $e');
+      }
+    }
+  }
+
   Color get cardBg => themeNotifier.value == ThemeMode.dark ? const Color(0xFF101722) : Colors.white;
   Color get borderColor => themeNotifier.value == ThemeMode.dark ? const Color(0xFF202d42) : const Color(0xFFe2e8f0);
   Color get accent => themeNotifier.value == ThemeMode.dark ? const Color(0xFF00d9ff) : const Color(0xFF0891b2);
   final Color green = const Color(0xFF10b981);
   final Color red = const Color(0xFFef4444);
 
-  Future<void> _revokeSession(int sessionId) async {
+  Future<void> _revokeSession(int? sessionId, {bool revokeAllExceptCurrent = false}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
+      final Map<String, dynamic> body = revokeAllExceptCurrent
+          ? {'current_session_id': _currentSessionId}
+          : {'session_id': sessionId};
       final res = await http.post(
         Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/account/sessions/revoke'),
         headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
-        body: jsonEncode({'session_id': sessionId}),
+        body: jsonEncode(body),
       );
       if (res.statusCode == 200) {
+        await _fetchSessions();
         if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppTranslations.t('account.session_revoked')), backgroundColor: Colors.green));
-           Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppTranslations.t('account.session_revoked')),
+            backgroundColor: Colors.green,
+          ));
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppTranslations.t('account.revoke_failed')),
+            backgroundColor: Colors.red,
+          ));
         }
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppTranslations.t('account.revoke_failed')), backgroundColor: Colors.red));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppTranslations.t('account.revoke_failed')),
+          backgroundColor: Colors.red,
+        ));
+      }
     }
   }
 
@@ -7735,10 +8472,8 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ...widget.sessions.asMap().entries.map((entry) {
-            int idx = entry.key;
-            var s = entry.value;
-            bool isCurrent = idx == 0; // Assume the first one is the current session
+          ..._sessions.map((s) {
+            bool isCurrent = (s['token'] == _authToken) || (s['id'] == _currentSessionId);
             return Container(
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(12),
@@ -7758,7 +8493,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   ),
                   if (!isCurrent)
                     TextButton(
-                      onPressed: () => _revokeSession(s['id']),
+                      onPressed: () => _revokeSession(s['id'] as int?),
                       child: Text(AppTranslations.t('account.revoke'), style: TextStyle(color: red)),
                     ),
                 ],
@@ -7768,7 +8503,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
           const SizedBox(height: 16),
           Center(
             child: ElevatedButton(
-              onPressed: () => _revokeSession(-1), // -1 means all others (we can implement this in backend later)
+              onPressed: () => _revokeSession(null, revokeAllExceptCurrent: true),
               style: ElevatedButton.styleFrom(backgroundColor: red, foregroundColor: (themeNotifier.value == ThemeMode.dark ? Colors.white : const Color(0xFF0f172a))),
               child: Text(AppTranslations.t('account.revoke_all')),
             ),
@@ -7795,6 +8530,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _isLoading = false;
   String _error = '';
   bool _obscurePass = true;
+
+
 
   Color get cardBg => themeNotifier.value == ThemeMode.dark ? const Color(0xFF101722) : Colors.white;
   Color get borderColor => themeNotifier.value == ThemeMode.dark ? const Color(0xFF202d42) : const Color(0xFFe2e8f0);
@@ -7931,7 +8668,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _register,
                   style: ElevatedButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.black),
-                  child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text('REGISTER', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : Text(AppTranslations.t('auth.register_btn'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
               ),
             ],
@@ -8093,6 +8830,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _info = jsonDecode(res.body) ?? {};
           _isLoading = false;
         });
+        _fetchMyPendingPayment();
       } else {
         setState(() {
           _error = 'Failed to load subscription (HTTP ${res.statusCode})';
@@ -8127,6 +8865,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       }
     } catch (e) {
       setState(() => _isLoadingHistory = false);
+    }
+  }
+
+  Map<String, dynamic>? _myPendingPayment;
+
+  Future<void> _fetchMyPendingPayment() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      final res = await http.get(
+        Uri.parse('https://ubuntu-4gb-hel1-2.tail7f4de4.ts.net:10000/api/subscription/history'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final payments = data['payments'] as List? ?? [];
+        Map<String, dynamic>? pending;
+        for (final p in payments) {
+          if (p is Map && p['status'] == 'pending') {
+            pending = Map<String, dynamic>.from(p);
+            break;
+          }
+        }
+        if (mounted) setState(() => _myPendingPayment = pending);
+      }
+    } catch (e) {
+      debugPrint('pending payment fetch error: $e');
     }
   }
 
@@ -8275,10 +9040,42 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    if (_info['has_subscription'] != true ||
+                    if (_myPendingPayment != null)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFf59e0b), width: 2),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.hourglass_top, color: Color(0xFFf59e0b), size: 36),
+                            const SizedBox(height: 12),
+                            Text(
+                              AppTranslations.t('subscription.under_review_title'),
+                              style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 16),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              AppTranslations.t('subscription.under_review_desc'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: textColor.withOpacity(0.7), fontSize: 12),
+                            ),
+                            if (_myPendingPayment!['amount_usdt'] != null) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                '\$${_myPendingPayment!['amount_usdt']}',
+                                style: const TextStyle(color: Color(0xFFf59e0b), fontWeight: FontWeight.bold, fontSize: 18),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    if (_myPendingPayment == null && (_info['has_subscription'] != true ||
                         _info['status'] == 'expired' ||
                         _info['status'] == 'grace' ||
-                        _info['status'] == 'cancelled')
+                        _info['status'] == 'cancelled'))
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
